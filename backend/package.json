@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node src/index.ts",
+    "render-postbuild": "cd .. && cp -r frontend dist/"
   },
   "dependencies": {
     "express": "^4.18.2",

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: ton-memepad-backend
+    env: node
+    plan: free
+    buildCommand: cd backend && npm install && npm run build
+    startCommand: cd backend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TON_ENDPOINT
+        value: https://toncenter.com/api/v2/jsonRPC
+      - key: TON_API_KEY
+        value: ""
+      - key: APP_URL
+        value: https://ton-memepad-backend.onrender.com
+    healthCheckPath: /api/health
