@@ -4,172 +4,312 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TON MemePad - Pump.fun on TON</title>
-    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f23; color: #fff; padding: 20px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%); color: #fff; min-height: 100vh; padding: 20px; }
         .container { max-width: 1200px; margin: 0 auto; }
-        h1 { text-align: center; color: #00ff88; margin-bottom: 30px; font-size: 2.5rem; }
-        .section { background: #1a1a2e; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #2a2a4e; }
-        h2 { color: #00ff88; margin-bottom: 15px; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; color: #aaa; }
-        input, textarea { width: 100%; padding: 10px; background: #0f0f23; border: 1px solid #2a2a4e; color: #fff; border-radius: 6px; }
-        button { background: #00ff88; color: #0f0f23; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        button:hover { background: #00cc6a; }
-        .token-card { background: #0f0f23; padding: 15px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #2a2a4e; }
-        .token-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .token-symbol { font-weight: bold; color: #00ff88; font-size: 1.2rem; }
-        .token-price { color: #ffd700; }
-        .connect-btn { position: absolute; top: 20px; right: 20px; }
+        .header { text-align: center; margin-bottom: 40px; }
+        h1 { color: #00ff88; font-size: 3rem; margin-bottom: 10px; text-shadow: 0 0 20px rgba(0,255,136,0.5); }
+        .subtitle { color: #aaa; font-size: 1.2rem; }
+        .section { background: rgba(26, 26, 46, 0.8); border-radius: 16px; padding: 30px; margin-bottom: 30px; border: 1px solid rgba(0,255,136,0.2); backdrop-filter: blur(10px); }
+        h2 { color: #00ff88; margin-bottom: 20px; font-size: 1.8rem; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
+        input, textarea { width: 100%; padding: 12px 16px; background: rgba(15, 15, 35, 0.8); border: 1px solid rgba(0,255,136,0.3); color: #fff; border-radius: 8px; font-size: 1rem; transition: all 0.3s; }
+        input:focus, textarea:focus { outline: none; border-color: #00ff88; box-shadow: 0 0 10px rgba(0,255,136,0.3); }
+        button { background: linear-gradient(135deg, #00ff88, #00cc6a); color: #0f0f23; border: none; padding: 14px 32px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: all 0.3s; margin-right: 10px; margin-bottom: 10px; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,255,136,0.4); }
+        button.danger { background: linear-gradient(135deg, #ff4444, #cc0000); }
+        .token-card { background: rgba(15, 15, 35, 0.6); padding: 20px; border-radius: 12px; margin-bottom: 15px; border: 1px solid rgba(0,255,136,0.1); transition: all 0.3s; }
+        .token-card:hover { border-color: rgba(0,255,136,0.4); transform: translateY(-2px); }
+        .token-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .token-symbol { font-weight: bold; color: #00ff88; font-size: 1.5rem; }
+        .token-price { color: #ffd700; font-size: 1.2rem; font-weight: bold; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin: 15px 0; }
+        .stat { background: rgba(0,255,136,0.1); padding: 10px; border-radius: 8px; text-align: center; }
+        .stat-label { color: #aaa; font-size: 0.8rem; }
+        .stat-value { color: #00ff88; font-size: 1.2rem; font-weight: bold; }
+        .wallet-info { position: fixed; top: 20px; right: 20px; background: rgba(26, 26, 46, 0.9); padding: 15px 25px; border-radius: 12px; border: 1px solid rgba(0,255,136,0.3); }
+        .connected { color: #00ff88; }
+        .disconnected { color: #ff4444; }
+        .notification { position: fixed; bottom: 20px; right: 20px; background: #00ff88; color: #0f0f23; padding: 15px 25px; border-radius: 8px; font-weight: bold; display: none; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+        .badge { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .badge.live { background: rgba(0,255,136,0.2); color: #00ff88; }
+        .badge.graduated { background: rgba(255,215,0,0.2); color: #ffd700; }
     </style>
 </head>
 <body>
-    <div class="connect-btn" id="ton-connect"></div>
+    <div class="wallet-info">
+        <div id="walletStatus" class="disconnected">● Не подключено</div>
+        <div style="font-size:0.8rem;color:#666;margin-top:5px;" id="walletAddress"></div>
+    </div>
     
     <div class="container">
-        <h1>🔥 TON MemePad</h1>
-        
-        <div class="section">
-            <h2>Create New Meme Coin</h2>
-            <div class="form-group">
-                <label>Name</label>
-                <input type="text" id="tokenName" placeholder="e.g. Pepe TON">
-            </div>
-            <div class="form-group">
-                <label>Symbol</label>
-                <input type="text" id="tokenSymbol" placeholder="e.g. PEPE">
-            </div>
-            <div class="form-group">
-                <label>Description</label>
-                <textarea id="tokenDesc" rows="3" placeholder="Describe your meme coin..."></textarea>
-            </div>
-            <div class="form-group">
-                <label>Image URL</label>
-                <input type="text" id="tokenImage" placeholder="https://...">
-            </div>
-            <button onclick="createToken()">Create Token 🚀</button>
+        <div class="header">
+            <h1>🚀 TON MemePad</h1>
+            <p class="subtitle">Создавай и торгуй мемкоинами на TON блокчейне</p>
         </div>
         
         <div class="section">
-            <h2>Live Tokens</h2>
+            <h2>💎 Создать новый мемкоин</h2>
+            <div class="form-group">
+                <label>Название</label>
+                <input type="text" id="tokenName" placeholder="Например: Pepe TON" value="Doge TON">
+            </div>
+            <div class="form-group">
+                <label>Символ (тикер)</label>
+                <input type="text" id="tokenSymbol" placeholder="Например: PEPE" value="DOGE">
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea id="tokenDesc" rows="3" placeholder="Опиши свой мемкоин...">Самый крутой мемкоин на TON! To the moon! 🚀</textarea>
+            </div>
+            <div class="form-group">
+                <label>URL картинки (необязательно)</label>
+                <input type="text" id="tokenImage" placeholder="https://..." value="https://cryptologos.cc/logos/dogecoin-doge-logo.png">
+            </div>
+            <button onclick="createToken()">🚀 Создать токен</button>
+            <button onclick="simulateWalletConnect()" style="background: linear-gradient(135deg, #0088ff, #0055cc);">💼 Подключить кошелек</button>
+        </div>
+        
+        <div class="section">
+            <h2>🔥 Активные токены</h2>
             <div id="tokenList"></div>
         </div>
     </div>
 
-    <script>
-        // Initialize TON Connect
-        const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-            manifestUrl: 'http://localhost:3000/api/tonconnect/manifest.json',
-            buttonRootId: 'ton-connect'
-        });
+    <div class="notification" id="notification"></div>
 
-        // Load tokens
-        async function loadTokens() {
-            try {
-                const res = await fetch('http://localhost:3000/api/tokens');
-                const data = await res.json();
-                displayTokens(data.tokens);
-            } catch (err) {
-                console.error('Error loading tokens:', err);
+    <script>
+        // State
+        let walletConnected = false;
+        let walletAddress = '';
+        let tokens = [];
+        let nextId = 1;
+
+        // Initialize with sample tokens
+        function initSampleTokens() {
+            tokens = [
+                {
+                    id: nextId++,
+                    name: 'Pepe TON',
+                    symbol: 'PEPE',
+                    description: 'The classic meme on TON! Ribbit! 🐸',
+                    imageUrl: 'https://cryptologos.cc/logos/pepe-pepe-logo.png',
+                    creator: 'EQD4...3K_l',
+                    totalSupply: 750000,
+                    maxSupply: 1000000,
+                    currentPrice: 0.0025,
+                    createdAt: Date.now() - 86400000,
+                    isGraduated: false,
+                    reserveBalance: 1500
+                },
+                {
+                    id: nextId++,
+                    name: 'Shiba TON',
+                    symbol: 'SHIB',
+                    description: 'Such wow, much TON! 🐕',
+                    imageUrl: 'https://cryptologos.cc/logos/shiba-inu-shib-logo.png',
+                    creator: 'EQD4...3K_l',
+                    totalSupply: 950000,
+                    maxSupply: 1000000,
+                    currentPrice: 0.0045,
+                    createdAt: Date.now() - 43200000,
+                    isGraduated: true,
+                    reserveBalance: 3500
+                }
+            ];
+        }
+
+        // Simulate wallet connect
+        function simulateWalletConnect() {
+            if (!walletConnected) {
+                walletConnected = true;
+                walletAddress = 'EQD4eT_ABC123...xyz789';
+                document.getElementById('walletStatus').innerHTML = '● Подключено';
+                document.getElementById('walletStatus').className = 'connected';
+                document.getElementById('walletAddress').textContent = walletAddress.substring(0, 20) + '...';
+                showNotification('✅ Кошелек подключен!');
+            } else {
+                walletConnected = false;
+                walletAddress = '';
+                document.getElementById('walletStatus').innerHTML = '● Не подключено';
+                document.getElementById('walletStatus').className = 'disconnected';
+                document.getElementById('walletAddress').textContent = '';
+                showNotification('❌ Кошелек отключен');
             }
         }
 
-        function displayTokens(tokens) {
+        // Create token
+        function createToken() {
+            if (!walletConnected) {
+                showNotification('⚠️ Сначала подключи кошелек!');
+                return;
+            }
+
+            const name = document.getElementById('tokenName').value;
+            const symbol = document.getElementById('tokenSymbol').value;
+            const description = document.getElementById('tokenDesc').value;
+            const imageUrl = document.getElementById('tokenImage').value;
+
+            if (!name || !symbol) {
+                showNotification('⚠️ Заполни название и символ!');
+                return;
+            }
+
+            const newToken = {
+                id: nextId++,
+                name,
+                symbol,
+                description,
+                imageUrl,
+                creator: walletAddress,
+                totalSupply: 0,
+                maxSupply: 1000000,
+                currentPrice: 0.001,
+                createdAt: Date.now(),
+                isGraduated: false,
+                reserveBalance: 0
+            };
+
+            tokens.unshift(newToken);
+            displayTokens();
+            showNotification(`🎉 Токен ${symbol} создан!`);
+            
+            // Reset form
+            document.getElementById('tokenName').value = '';
+            document.getElementById('tokenSymbol').value = '';
+        }
+
+        // Buy tokens
+        function buyToken(id) {
+            if (!walletConnected) {
+                showNotification('⚠️ Сначала подключи кошелек!');
+                return;
+            }
+
+            const amount = prompt('Сколько токенов купить?', '1000');
+            if (!amount || amount <= 0) return;
+
+            const token = tokens.find(t => t.id === id);
+            if (!token || token.isGraduated) return;
+
+            const amountNum = parseInt(amount);
+            let totalCost = 0;
+            for (let i = 0; i < amountNum; i++) {
+                totalCost += token.currentPrice + (0.000001 * (token.totalSupply + i));
+            }
+
+            token.totalSupply += amountNum;
+            token.currentPrice = 0.001 + (0.000001 * token.totalSupply);
+            token.reserveBalance += totalCost;
+
+            // Check graduation
+            if (token.totalSupply >= token.maxSupply * 0.8) {
+                token.isGraduated = true;
+                showNotification(`🎓 ${token.symbol} graduated to DEX!`);
+            }
+
+            displayTokens();
+            showNotification(`✅ Куплено ${amount} ${token.symbol} за ${totalCost.toFixed(4)} TON`);
+        }
+
+        // Sell tokens
+        function sellToken(id) {
+            if (!walletConnected) {
+                showNotification('⚠️ Сначала подключи кошелек!');
+                return;
+            }
+
+            const token = tokens.find(t => t.id === id);
+            if (!token || token.isGraduated) return;
+
+            if (walletAddress === token.creator) {
+                showNotification('🚫 Создатель не может продавать (anti-rug)!');
+                return;
+            }
+
+            const amount = prompt('Сколько токенов продать?', '500');
+            if (!amount || amount <= 0) return;
+
+            const amountNum = parseInt(amount);
+            if (amountNum > token.totalSupply) {
+                showNotification('⚠️ Недостаточно токенов!');
+                return;
+            }
+
+            let totalReturn = 0;
+            for (let i = 0; i < amountNum; i++) {
+                totalReturn += token.currentPrice - (0.000001 * (token.totalSupply - i - 1));
+            }
+
+            token.totalSupply -= amountNum;
+            token.currentPrice = 0.001 + (0.000001 * token.totalSupply);
+            token.reserveBalance -= totalReturn;
+
+            displayTokens();
+            showNotification(`✅ Продано ${amount} ${token.symbol} за ${totalReturn.toFixed(4)} TON`);
+        }
+
+        // Display tokens
+        function displayTokens() {
             const list = document.getElementById('tokenList');
             if (tokens.length === 0) {
-                list.innerHTML = '<p style="color:#666">No tokens yet. Create the first one!</p>';
+                list.innerHTML = '<p style="color:#666; text-align:center; padding:40px;">Пока нет токенов. Создай первый!</p>';
                 return;
             }
             
             list.innerHTML = tokens.map(token => `
                 <div class="token-card">
                     <div class="token-header">
-                        <span class="token-symbol">${token.symbol}</span>
-                        <span class="token-price">${token.currentPrice} TON</span>
+                        <div>
+                            <span class="token-symbol">${token.symbol}</span>
+                            <span class="badge ${token.isGraduated ? 'graduated' : 'live'}">${token.isGraduated ? '🎓 Graduated' : '🔥 Live'}</span>
+                        </div>
+                        <span class="token-price">${token.currentPrice.toFixed(6)} TON</span>
                     </div>
-                    <h3>${token.name}</h3>
-                    <p style="color:#aaa; font-size:0.9rem;">${token.description}</p>
-                    <div style="margin-top:10px; display:flex; gap:10px;">
-                        <button onclick="buyToken('${token.address}')">Buy</button>
-                        <button onclick="sellToken('${token.address}')" style="background:#ff4444;">Sell</button>
+                    <h3 style="margin-bottom:10px;">${token.name}</h3>
+                    <p style="color:#aaa; font-size:0.9rem; margin-bottom:15px;">${token.description}</p>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Supply</div>
+                            <div class="stat-value">${(token.totalSupply / 1000).toFixed(0)}K</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Max Supply</div>
+                            <div class="stat-value">${(token.maxSupply / 1000).toFixed(0)}K</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Reserve</div>
+                            <div class="stat-value">${token.reserveBalance.toFixed(2)} TON</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Progress</div>
+                            <div class="stat-value">${((token.totalSupply / token.maxSupply) * 100).toFixed(1)}%</div>
+                        </div>
                     </div>
-                    <div style="margin-top:10px; font-size:0.8rem; color:#666;">
-                        Supply: ${token.totalSupply}/${token.maxSupply} | 
-                        ${token.isGraduated ? '🎓 Graduated' : '🔥 Live'}
+                    <div style="margin-top:15px;">
+                        <button onclick="buyToken(${token.id})">💰 Купить</button>
+                        <button onclick="sellToken(${token.id})" class="danger">💸 Продать</button>
                     </div>
                 </div>
             `).join('');
         }
 
-        async function createToken() {
-            const wallet = tonConnectUI.wallet;
-            if (!wallet) {
-                alert('Please connect your wallet first!');
-                return;
-            }
-            
-            const tokenData = {
-                name: document.getElementById('tokenName').value,
-                symbol: document.getElementById('tokenSymbol').value,
-                description: document.getElementById('tokenDesc').value,
-                imageUrl: document.getElementById('tokenImage').value,
-                creatorAddress: wallet.account.address
-            };
-            
-            try {
-                const res = await fetch('http://localhost:3000/api/tokens/create', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(tokenData)
-                });
-                const data = await res.json();
-                alert('Token created! Address: ' + data.token.address);
-                loadTokens();
-            } catch (err) {
-                alert('Error creating token: ' + err.message);
-            }
+        // Show notification
+        function showNotification(message) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.style.display = 'block';
+            setTimeout(() => {
+                notif.style.display = 'none';
+            }, 3000);
         }
 
-        async function buyToken(address) {
-            const amount = prompt('How many tokens to buy?', '1000');
-            if (!amount) return;
-            
-            try {
-                const res = await fetch(`http://localhost:3000/api/tokens/${address}/buy`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ amount: parseInt(amount) })
-                });
-                const data = await res.json();
-                alert(`Bought ${amount} tokens for ${data.cost} TON`);
-                loadTokens();
-            } catch (err) {
-                alert('Error buying tokens: ' + err.message);
-            }
-        }
-
-        async function sellToken(address) {
-            const amount = prompt('How many tokens to sell?', '1000');
-            if (!amount) return;
-            
-            try {
-                const res = await fetch(`http://localhost:3000/api/tokens/${address}/sell`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ amount: parseInt(amount) })
-                });
-                const data = await res.json();
-                alert(`Sold ${amount} tokens for ${data.returnAmount} TON`);
-                loadTokens();
-            } catch (err) {
-                alert('Error selling tokens: ' + err.message);
-            }
-        }
-
-        // Load tokens on start
-        loadTokens();
-        setInterval(loadTokens, 10000); // Refresh every 10s
+        // Initialize
+        initSampleTokens();
+        displayTokens();
     </script>
 </body>
 </html>
